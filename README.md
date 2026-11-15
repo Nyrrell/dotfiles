@@ -41,6 +41,7 @@ make syncthing  # peers et folders (nécessite SYNC_INTRODUCERS dans local.conf)
 make system     # wake-on-lan, udev Keychron, pare-feu, snapper (sudo demandé automatiquement)
 make lan-ca     # certificat LAN du serveur (nécessite LAN_CA_URL dans local.conf, depuis le LAN/VPN)
 make wireguard  # VPN WireGuard facultatif (nécessite WG_ENDPOINT dans local.conf)
+make gotify     # config gotify-desktop + notifications cliquables (nécessite GOTIFY_URL dans local.conf)
 ```
 
 ## Au quotidien
@@ -87,6 +88,7 @@ Les choix propres à chaque machine (groupes `PACKAGE_GROUPS`, `ENABLE_WOL`,
 | `make system`    | Config système : wake-on-lan, udev Keychron, pare-feu, snapper (sudo auto)     |
 | `make lan-ca`    | Certificat LAN du serveur dans le magasin système (curl, Chrome, Firefox) ; skip si `LAN_CA_URL` vide |
 | `make wireguard` | VPN WireGuard via NetworkManager, activation manuelle (skip si `WG_ENDPOINT` vide) |
+| `make gotify`    | Config gotify-desktop générée depuis `local.conf` + notifications cliquables (skip si `GOTIFY_URL` vide) |
 | `make ssh`       | Génère une clé SSH ed25519 si absente et affiche la clé publique               |
 | `make backup`    | Sauvegarde les données personnelles sur le NAS via rsync                       |
 | `make restore`   | Restaure les données personnelles depuis le NAS                                |
@@ -125,6 +127,9 @@ dotfiles/
 │       ├── obs.conf        # OBS Studio (AUR + Flatpak)
 │       └── gaming.conf     # Gaming : Steam, protonup-qt, steamtinkerlaunch
 ├── local.conf.example      # Template de config machine (copier en local.conf)
+├── gotify/
+│   ├── config.toml.tpl     # Config gotify-desktop (URL et token injectés depuis local.conf)
+│   └── gotify-notify       # Notifications cliquables (ouvre l'UI web), copié dans ~/.local/bin
 └── gnome/
     ├── settings.ini        # Réglages GNOME partagés, écrits à la main
     └── extensions.txt      # Extensions installées et activées partout
@@ -158,6 +163,19 @@ générée et sa clé publique affichée : l'ajouter comme peer sur le serveur, 
 une `WG_ADDRESS` propre à la machine. Pour réutiliser une clé existante, renseigner
 `WG_PRIVATE_KEY_FILE`. Si la connexion existe déjà, seuls les paramètres non secrets
 sont réappliqués.
+
+## Gotify
+
+Facultatif : `make gotify` ne fait rien tant que `GOTIFY_URL` est vide dans
+`local.conf`. Il génère `~/.config/gotify-desktop/config.toml` (droits 600) avec
+`GOTIFY_URL` et `GOTIFY_TOKEN`, et installe `~/.local/bin/gotify-notify`.
+
+Les notifications intégrées de gotify-desktop sont désactivées (`min_priority = 11`) :
+c'est `gotify-notify` (via `on_msg_command`) qui les affiche avec `notify-send`, et
+un clic ouvre l'UI web (URL déduite de `GOTIFY_URL` : `wss://` → `https://`).
+
+Le token n'est jamais dans le dépôt : ne pas modifier la config générée à la main,
+elle est réécrite au prochain `make gotify` / `make sync`.
 
 ## Mount NAS (`~/nas`)
 

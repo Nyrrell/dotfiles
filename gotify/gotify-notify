@@ -1,0 +1,25 @@
+#!/bin/sh
+# Notification Gotify cliquable : ouvre l'interface web au clic
+# Appelé par gotify-desktop via on_msg_command, pour chaque message (min_priority ne le filtre pas)
+
+# Messages ignorés en dessous de cette priorité
+MIN_PRIORITY=1
+[ "${GOTIFY_MSG_PRIORITY:-0}" -ge "$MIN_PRIORITY" ] 2>/dev/null || exit 0
+
+case "$GOTIFY_MSG_PRIORITY" in
+    1|2|3) urgency=low ;;
+    8|9|10)  urgency=critical ;;
+    *)       urgency=normal ;;
+esac
+
+# URL de l'interface web, déduite de l'URL WebSocket de la config (ws -> http, wss -> https)
+config="${XDG_CONFIG_HOME:-$HOME/.config}/gotify-desktop/config.toml"
+ws_url=$(awk -F'"' '/^\[/ { s = ($0 == "[gotify]") } s && /^[[:space:]]*url[[:space:]]*=/ { print $2; exit }' "$config")
+web_url=$(printf '%s' "$ws_url" | sed -e 's|^wss://|https://|' -e 's|^ws://|http://|')
+
+# En arrière-plan : gotify-desktop attend la fin de la commande avant de traiter le message suivant
+(
+    action=$(notify-send -a "Gotify" -i gotify-desktop -u "$urgency" \
+        -A default=Ouvrir "$GOTIFY_MSG_TITLE" "$GOTIFY_MSG_TEXT")
+    [ "$action" = default ] && [ -n "$web_url" ] && xdg-open "$web_url"
+) >/dev/null 2>&1 &

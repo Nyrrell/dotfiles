@@ -56,6 +56,11 @@ WG_KEEPALIVE="25"
 # à ajouter sur le serveur). Sinon chemin d'un fichier contenant une clé privée existante.
 WG_PRIVATE_KEY_FILE=""
 
+# --- Gotify (make gotify) ---
+# Génère ~/.config/gotify-desktop/config.toml. Vide = skip.
+GOTIFY_URL=""                                   # ex: wss://gotify.exemple.com (ws:// si pas de TLS)
+GOTIFY_TOKEN=""                                 # token CLIENT (UI Gotify > Clients), secret
+
 # --- Paquets machine-specific ---
 # Groupes optionnels (packages/groups/<nom>.conf) installés sur cette machine.
 # Un groupe absent des deux listes est demandé une fois, puis la réponse est ajoutée ici.

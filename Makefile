@@ -1,4 +1,4 @@
-.PHONY: install sync save add upgrade packages dotfiles fish zsh dev github gnome gnome-diff goa syncthing system lan-ca wireguard ssh backup restore lint check help
+.PHONY: install sync save add upgrade packages dotfiles fish zsh dev github gnome gnome-diff goa syncthing system lan-ca wireguard gotify ssh backup restore lint check help
 
 # `make` seul affiche l'aide au lieu de lancer l'installation complète
 .DEFAULT_GOAL := help
@@ -45,6 +45,7 @@ install: ## Installation complète dans le bon ordre
 	@$(MAKE) system
 	@$(MAKE) lan-ca
 	@$(MAKE) wireguard
+	@$(MAKE) gotify
 	@echo ""
 	@echo "Installation terminée. Redémarre la session pour appliquer tous les changements."
 
@@ -116,6 +117,11 @@ lan-ca: ## Certificat LAN du serveur (vhosts *.int) dans le magasin système (sk
 wireguard: ## VPN WireGuard via NetworkManager, activation manuelle (skip si WG_ENDPOINT vide)
 	$(CHECK_GIT)
 	@bash $(DIR)modules/11-wireguard.sh
+
+gotify: ## Config gotify-desktop + notifications cliquables (skip si GOTIFY_URL vide)
+	$(CHECK_GIT)
+	@bash $(DIR)modules/14-gotify.sh
+	@bash $(DIR)modules/sync.sh --mark gotify
 
 ssh: ## Génère une clé SSH ed25519 si absente et affiche la clé publique
 	$(CHECK_GIT)

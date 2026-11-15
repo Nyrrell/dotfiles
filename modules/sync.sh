@@ -20,6 +20,7 @@ declare -A MODULE_SCRIPT=(
     [gnome]=06-gnome.sh
     [system]=07-system.sh
     [syncthing]=09-syncthing.sh
+    [gotify]=14-gotify.sh
 )
 
 cd "$SCRIPT_DIR"
