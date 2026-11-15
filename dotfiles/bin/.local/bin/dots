@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# dots <target> [VAR=val…] : lance make dans le dépôt dotfiles, depuis n'importe où.
+#   dots            → aide (liste des targets)
+#   dots sync       → make sync
+#   dots add PKG=x  → make add PKG=x
+#   dots cd         → affiche le chemin du dépôt (fish : cd (dots cd))
+set -euo pipefail
+DOTFILES_DIR="$HOME/.dotfiles"
+# shellcheck source=/dev/null
+[[ -f "$HOME/.config/dotfiles.env" ]] && source "$HOME/.config/dotfiles.env"
+
+if [[ "${1:-}" == cd ]]; then
+    echo "$DOTFILES_DIR"
+    exit 0
+fi
+exec make --no-print-directory -C "$DOTFILES_DIR" "$@"

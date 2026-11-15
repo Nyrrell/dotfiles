@@ -21,14 +21,14 @@ function __dotfiles_status
         if test $ahead -gt 0 -a $behind -gt 0
             __dotfiles_warn "divergé ($ahead local, $behind distant) → git pull --rebase puis git push"
         else if test $behind -gt 0
-            __dotfiles_warn "$behind commit(s) à récupérer → make sync"
+            __dotfiles_warn "$behind commit(s) à récupérer → dots sync"
         else if test $ahead -gt 0
             __dotfiles_warn "$ahead commit(s) non poussé(s) → git push"
         end
     end
 
     if test -n "$(command git -C $repo status --porcelain 2>/dev/null)"
-        __dotfiles_warn "modifications non commitées → make save"
+        __dotfiles_warn "modifications non commitées → dots save"
     end
 
     # Fetch en arrière-plan, sans jamais demander d'identifiants
@@ -39,5 +39,10 @@ function __dotfiles_status
     end
 end
 
-__dotfiles_status
-functions -e __dotfiles_status __dotfiles_warn
+# Affiché au premier prompt, donc après le message d'accueil (fastfetch),
+# sinon il défile hors de vue au-dessus
+function __dotfiles_status_once --on-event fish_prompt
+    functions -e __dotfiles_status_once
+    __dotfiles_status
+    functions -e __dotfiles_status __dotfiles_warn
+end

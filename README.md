@@ -53,6 +53,11 @@ make add PKG=obs-vkcapture-git GROUP=obs   # … ou à un groupe optionnel
 make upgrade            # mise à jour système (paru -Syu + flatpak update)
 ```
 
+Depuis n'importe quel dossier, `dots` remplace `make` (complétion fish des targets) :
+`dots sync`, `dots save`, `dots add PKG=htop`… `dots` seul affiche l'aide, et
+`cd (dots cd)` va dans le dépôt. À l'ouverture d'un terminal, un rappel s'affiche
+sous fastfetch si le dépôt est en retard, en avance ou modifié.
+
 `make sync` compare un hash des entrées de chaque module (listes de paquets,
 `gnome/settings.ini`, units systemd, clés de `local.conf`…) à celui enregistré dans
 `~/.local/state/dotfiles/` et ne relance que ce qui a changé. `make sync FORCE=1`
@@ -108,7 +113,7 @@ dotfiles/
 │   ├── profile/ → ~/.profile
 │   ├── systemd/ → ~/.config/systemd/user/
 │   ├── ssh/    → ~/.ssh/config
-│   └── bin/    → ~/.local/share/bin/
+│   └── bin/    → ~/.local/bin/ (commande dots)
 ├── udev/                   # Règles udev (Keychron, optionnel via make system)
 ├── keychron/               # Exports de config clavier (Keychron Launcher)
 ├── hooks/                  # Hooks pacman (copiés par make system)
