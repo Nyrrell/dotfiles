@@ -103,6 +103,7 @@ dotfiles/
 │   ├── fish/   → ~/.config/fish/
 │   ├── zsh/    → ~/.zshrc
 │   ├── git/    → ~/.gitconfig
+│   ├── ghostty/ → ~/.config/ghostty/
 │   ├── environment/ → ~/.config/environment.d/
 │   ├── profile/ → ~/.profile
 │   ├── systemd/ → ~/.config/systemd/user/

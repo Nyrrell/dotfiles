@@ -41,7 +41,7 @@ if [[ -L "$fish_vars_home" && "$(readlink -f "$fish_vars_home")" == "$fish_vars_
 fi
 rm -f "$fish_vars_repo"
 
-for pkg in fish zsh git environment profile systemd ssh; do
+for pkg in fish zsh git environment profile systemd ssh ghostty; do
     if [[ -d "$pkg" ]]; then
         echo "Stow: $pkg"
         clear_stow_conflicts "$pkg"

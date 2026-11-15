@@ -10,7 +10,7 @@ git-delta
 github-cli
 rsync
 sshfs
-keepassxc
+wl-clipboard
 nano-syntax-highlighting
 podman
 podman-compose
@@ -23,3 +23,4 @@ noto-fonts-emoji
 noto-fonts-extra
 ttf-jetbrains-mono
 ttf-liberation
+ghostty
