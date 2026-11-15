@@ -11,6 +11,7 @@ github-cli
 rsync
 sshfs
 wl-clipboard
+shellcheck
 nano-syntax-highlighting
 podman
 podman-compose
