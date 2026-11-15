@@ -24,3 +24,5 @@ noto-fonts-extra
 ttf-jetbrains-mono
 ttf-liberation
 ghostty
+ghostty-nautilus
+xdg-terminal-exec

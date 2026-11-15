@@ -1,0 +1,2 @@
+# Terminal par défaut (spec xdg-terminal-exec : GNOME, apps Terminal=true, Ctrl+Alt+T)
+com.mitchellh.ghostty.desktop
