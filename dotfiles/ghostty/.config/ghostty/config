@@ -7,6 +7,11 @@ font-size = 11
 # Suit le thème clair/sombre de GNOME
 theme = light:Adwaita,dark:Adwaita Dark
 
+# Taille à l'ouverture, en cellules : fastfetch (accueil fish) fait ~115×31,
+# en dessous ses lignes reviennent à la ligne
+window-width = 120
+window-height = 34
+
 window-padding-x = 6
 window-padding-y = 4
 
