@@ -22,3 +22,6 @@ window-inherit-working-directory = true
 #   Ctrl+Shift+T  nouvel onglet        Ctrl+Shift+W   fermer
 #   Ctrl+Shift+O  split à droite       Ctrl+Shift+E   split en bas
 #   Ctrl+Alt+←↑→↓ changer de panneau   Ctrl+Shift+Entrée  zoom sur le panneau
+
+# Pas de notifs système via OSC 9/777 (ex. Claude Code à chaque fin de tâche)
+desktop-notifications = false
