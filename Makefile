@@ -1,4 +1,4 @@
-.PHONY: install sync save add upgrade packages dotfiles fish zsh dev github gnome gnome-diff goa syncthing system lan-ca wireguard gotify ssh backup restore lint check help
+.PHONY: install sync save add upgrade packages dotfiles fish zsh dev github gnome gnome-diff goa syncthing system lan-ca wireguard gotify secret ssh backup restore lint check help
 
 # `make` seul affiche l'aide au lieu de lancer l'installation complète
 .DEFAULT_GOAL := help
@@ -46,6 +46,7 @@ install: ## Installation complète dans le bon ordre
 	@$(MAKE) lan-ca
 	@$(MAKE) wireguard
 	@$(MAKE) gotify
+	@$(MAKE) secret
 	@echo ""
 	@echo "Installation terminée. Redémarre la session pour appliquer tous les changements."
 
@@ -110,7 +111,7 @@ syncthing: ## Configure les folders Syncthing (peers + KeePass, Documents...)
 	@bash $(DIR)modules/09-syncthing.sh
 	@bash $(DIR)modules/sync.sh --mark syncthing
 
-lan-ca: ## Certificat LAN du serveur (vhosts *.int) dans le magasin système (skip si LAN_CA_URL vide)
+lan-ca: ## Certificat LAN du serveur (vhosts internes) dans le magasin système (skip si LAN_CA_URL vide)
 	$(CHECK_GIT)
 	@bash $(DIR)modules/12-lan-ca.sh
 
@@ -122,6 +123,11 @@ gotify: ## Config gotify-desktop + notifications cliquables (skip si GOTIFY_URL 
 	$(CHECK_GIT)
 	@bash $(DIR)modules/14-gotify.sh
 	@bash $(DIR)modules/sync.sh --mark gotify
+
+secret: ## Commande secret (sops) liée depuis SECRET_REPO (skip si vide ou sans clé age)
+	$(CHECK_GIT)
+	@bash $(DIR)modules/15-secret.sh
+	@bash $(DIR)modules/sync.sh --mark secret
 
 ssh: ## Génère une clé SSH ed25519 si absente et affiche la clé publique
 	$(CHECK_GIT)

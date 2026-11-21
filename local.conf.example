@@ -34,11 +34,13 @@ BACKUP_DIRS=(
 
 # --- GOA Cal+Card (provider WebDAV) ---
 GOA_USERNAME=""                                 # vide = skip ; nom d'utilisateur du serveur (≠ email selon le fournisseur)
-GOA_URL=""                                      # ex: https://sync.infomaniak.com/
+GOA_URL=""                                      # ex: https://dav.exemple.com/
 
 # --- Certificat LAN du serveur (make lan-ca) ---
-# Racine des vhosts internes *.int, servie au LAN/VPN seulement. Vide = skip.
+# Racine des vhosts internes, servie au LAN/VPN seulement. Vide = skip.
 LAN_CA_URL=""                                   # ex: https://exemple.com/ca.crt
+# Facultatif : URL d'un vhost interne pour vérifier le certificat après installation.
+LAN_CA_CHECK_URL=""                             # ex: https://service.interne.exemple.com/
 
 # --- VPN WireGuard (make wireguard) ---
 # Connexion NetworkManager à activation manuelle : nmcli connection up "$WG_CONN_NAME"
@@ -60,6 +62,11 @@ WG_PRIVATE_KEY_FILE=""
 # Génère ~/.config/gotify-desktop/config.toml. Vide = skip.
 GOTIFY_URL=""                                   # ex: wss://gotify.exemple.com (ws:// si pas de TLS)
 GOTIFY_TOKEN=""                                 # token CLIENT (UI Gotify > Clients), secret
+
+# --- Commande secret (make secret) ---
+# Dépôt contenant un script `secret` (pense-bête sops) et son .sops.yaml : lien
+# ~/.local/bin/secret, posé seulement si une clé age est présente. Vide = skip.
+SECRET_REPO=""                                  # ex: "$HOME/chemin/du/depot"
 
 # --- Paquets machine-specific ---
 # Groupes optionnels (packages/groups/<nom>.conf) installés sur cette machine.

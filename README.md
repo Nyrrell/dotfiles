@@ -42,6 +42,7 @@ make system     # wake-on-lan, udev Keychron, pare-feu, snapper (sudo demandé a
 make lan-ca     # certificat LAN du serveur (nécessite LAN_CA_URL dans local.conf, depuis le LAN/VPN)
 make wireguard  # VPN WireGuard facultatif (nécessite WG_ENDPOINT dans local.conf)
 make gotify     # config gotify-desktop + notifications cliquables (nécessite GOTIFY_URL dans local.conf)
+make secret     # commande secret (sops) d'un dépôt de secrets (nécessite SECRET_REPO dans local.conf + clé age)
 ```
 
 ## Au quotidien
@@ -58,6 +59,13 @@ Depuis n'importe quel dossier, `dots` remplace `make` (complétion fish des targ
 `dots sync`, `dots save`, `dots add PKG=htop`… `dots` seul affiche l'aide, et
 `cd (dots cd)` va dans le dépôt. À l'ouverture d'un terminal, un rappel s'affiche
 sous fastfetch si le dépôt est en retard, en avance ou modifié.
+
+Autres commandes fournies :
+
+- `sshr <hôte>` : ssh qui se reconnecte tout seul (reboot de la machine distante,
+  coupure réseau), abandon après 10 min ; `Ctrl-C` pour arrêter.
+- `loadenv [fichier.env…]` : charge un `.env` dans le shell (variables exportées)
+  sans afficher les valeurs, seulement les noms.
 
 `make sync` compare un hash des entrées de chaque module (listes de paquets,
 `gnome/settings.ini`, units systemd, clés de `local.conf`…) à celui enregistré dans
@@ -89,6 +97,7 @@ Les choix propres à chaque machine (groupes `PACKAGE_GROUPS`, `ENABLE_WOL`,
 | `make lan-ca`    | Certificat LAN du serveur dans le magasin système (curl, Chrome, Firefox) ; skip si `LAN_CA_URL` vide |
 | `make wireguard` | VPN WireGuard via NetworkManager, activation manuelle (skip si `WG_ENDPOINT` vide) |
 | `make gotify`    | Config gotify-desktop générée depuis `local.conf` + notifications cliquables (skip si `GOTIFY_URL` vide) |
+| `make secret`    | Lien `~/.local/bin/secret` vers le script sops de `SECRET_REPO` (skip si vide ou sans clé age) |
 | `make ssh`       | Génère une clé SSH ed25519 si absente et affiche la clé publique               |
 | `make backup`    | Sauvegarde les données personnelles sur le NAS via rsync                       |
 | `make restore`   | Restaure les données personnelles depuis le NAS                                |
@@ -116,6 +125,7 @@ dotfiles/
 │   ├── systemd/ → ~/.config/systemd/user/
 │   ├── ssh/    → ~/.ssh/config
 │   └── bin/    → ~/.local/bin/ (commande dots)
+│   (fish/ fournit aussi les fonctions sshr et loadenv)
 ├── udev/                   # Règles udev (Keychron, optionnel via make system)
 ├── keychron/               # Exports de config clavier (Keychron Launcher)
 ├── hooks/                  # Hooks pacman (copiés par make system)
@@ -176,6 +186,14 @@ un clic ouvre l'UI web (URL déduite de `GOTIFY_URL` : `wss://` → `https://`).
 
 Le token n'est jamais dans le dépôt : ne pas modifier la config générée à la main,
 elle est réécrite au prochain `make gotify` / `make sync`.
+
+## Commande `secret`
+
+Facultatif : `make secret` ne fait rien tant que `SECRET_REPO` est vide dans
+`local.conf`. Renseigné, il doit désigner un dépôt qui contient un script `secret`
+et son `.sops.yaml` ; le lien `~/.local/bin/secret` n'est posé que si une clé age
+est présente (`$SOPS_AGE_KEY_FILE`, sinon `~/.config/sops/age/keys.txt`). Vider la
+variable puis `make secret` (ou `make sync`) retire le lien.
 
 ## Mount NAS (`~/nas`)
 
@@ -262,7 +280,7 @@ mount -o subvolid=5 /dev/nvme1n1p2 /mnt && btrfs subvolume delete /mnt/@broken
 ```
 
 `/home` (`@home`) n'est pas touché par cette procédure. Les noms de partitions (`nvme1n1p2` = btrfs,
-`nvme1n1p1` = ESP) sont ceux de nrl-dev : vérifier avec `lsblk -f` depuis la clé live.
+`nvme1n1p1` = ESP) sont ceux de la machine d'origine : vérifier avec `lsblk -f` depuis la clé live.
 
 ## Réglages GNOME
 

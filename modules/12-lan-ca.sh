@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Certificat LAN du serveur (racine des vhosts internes *.int) — facultatif : skip si
+# Certificat LAN du serveur (racine des vhosts internes) — facultatif : skip si
 # LAN_CA_URL est vide. Ancre p11-kit système : sur Arch, curl, Chrome ET Firefox (NSS
 # système, libnssckbi = p11-kit-trust) la lisent. À lancer depuis le LAN ou le VPN :
 # l'URL n'est servie qu'aux IP privées.
@@ -16,10 +16,11 @@ if [[ -z "${LAN_CA_URL:-}" ]]; then
 fi
 
 echo "==> Certificat LAN"
-ANCHOR=/etc/ca-certificates/trust-source/anchors/nrl-srv-lan-ca.crt
+ANCHORS_DIR=/etc/ca-certificates/trust-source/anchors
+ANCHOR=$ANCHORS_DIR/lan-ca.crt
 # Ancien CA « Caddy Local Authority » importé à la main (non contraint : sa clé
 # pouvait signer n'importe quel site). Remplacé par celui-ci.
-OLD_ANCHOR=/etc/ca-certificates/trust-source/anchors/caddy-internal.crt
+OLD_ANCHOR=$ANCHORS_DIR/caddy-internal.crt
 
 TMP=$(mktemp)
 trap 'rm -f "$TMP"' EXIT
@@ -51,14 +52,24 @@ if [[ -f "$OLD_ANCHOR" ]]; then
     echo "  Ancien CA Caddy retiré : $OLD_ANCHOR"
     changed=1
 fi
+# Même certificat déjà installé sous un autre nom (ancienne version du module) :
+# doublon retiré, l'ancre de référence est $ANCHOR.
+for f in "$ANCHORS_DIR"/*; do
+    [[ -f "$f" && "$f" != "$ANCHOR" ]] || continue
+    if cmp -s "$TMP" "$f"; then
+        sudo rm -f "$f"
+        echo "  Doublon retiré : $f"
+        changed=1
+    fi
+done
 [[ "$changed" == 1 ]] && sudo update-ca-trust
 
-# Vérification sur un vhost interne toujours présent (lldap), sans -k.
-_host=${LAN_CA_URL#https://}
-_host=${_host%%/*}
-if curl -fsS --max-time 10 -o /dev/null "https://lldap.int.$_host/"; then
-    echo "  Vérifié : https://lldap.int.$_host accepté sans -k."
-else
-    echo "  [WARN] https://lldap.int.$_host refusé : serveur pas encore à jour, ou hors LAN/VPN."
+# Vérification facultative sur un vhost interne, sans -k.
+if [[ -n "${LAN_CA_CHECK_URL:-}" ]]; then
+    if curl -fsS --max-time 10 -o /dev/null "$LAN_CA_CHECK_URL"; then
+        echo "  Vérifié : $LAN_CA_CHECK_URL accepté sans -k."
+    else
+        echo "  [WARN] $LAN_CA_CHECK_URL refusé : serveur pas encore à jour, ou hors LAN/VPN."
+    fi
 fi
 echo "  Navigateurs déjà ouverts : les redémarrer pour qu'ils relisent le magasin."

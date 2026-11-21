@@ -21,6 +21,7 @@ declare -A MODULE_SCRIPT=(
     [system]=07-system.sh
     [syncthing]=09-syncthing.sh
     [gotify]=14-gotify.sh
+    [secret]=15-secret.sh
 )
 
 cd "$SCRIPT_DIR"

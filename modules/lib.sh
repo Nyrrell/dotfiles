@@ -8,7 +8,7 @@ LOCAL_CONF="$DOTFILES_ROOT/local.conf"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
 # Modules suivis par `make sync`, dans l'ordre d'exécution (utilisé par sync.sh)
 # shellcheck disable=SC2034
-SYNC_MODULES=(packages dotfiles gnome system syncthing gotify)
+SYNC_MODULES=(packages dotfiles gnome system syncthing gotify secret)
 
 # --- local.conf ---------------------------------------------------------------
 
@@ -100,6 +100,10 @@ module_inputs() {
         gotify)
             cat gotify/* modules/14-gotify.sh
             declare -p GOTIFY_URL GOTIFY_TOKEN 2>/dev/null || true
+            ;;
+        secret)
+            cat modules/15-secret.sh
+            declare -p SECRET_REPO 2>/dev/null || true
             ;;
         *)
             echo "[ERREUR] module inconnu : $1" >&2
