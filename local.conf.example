@@ -32,10 +32,6 @@ BACKUP_DIRS=(
     # "$HOME/.hyperhdr/db"                       # optionnel : HyperHDR
 )
 
-# --- GOA Cal+Card (provider WebDAV) ---
-GOA_USERNAME=""                                 # vide = skip ; nom d'utilisateur du serveur (≠ email selon le fournisseur)
-GOA_URL=""                                      # ex: https://dav.exemple.com/
-
 # --- Certificat LAN du serveur (make lan-ca) ---
 # Racine des vhosts internes, servie au LAN/VPN seulement. Vide = skip.
 LAN_CA_URL=""                                   # ex: https://exemple.com/ca.crt
@@ -57,11 +53,6 @@ WG_KEEPALIVE="25"
 # Vide = nouvelle clé générée pour cette machine (sa clé publique est affichée,
 # à ajouter sur le serveur). Sinon chemin d'un fichier contenant une clé privée existante.
 WG_PRIVATE_KEY_FILE=""
-
-# --- Gotify (make gotify) ---
-# Génère ~/.config/gotify-desktop/config.toml. Vide = skip.
-GOTIFY_URL=""                                   # ex: wss://gotify.exemple.com (ws:// si pas de TLS)
-GOTIFY_TOKEN=""                                 # token CLIENT (UI Gotify > Clients), secret
 
 # --- Commande secret (make secret) ---
 # Dépôt contenant un script `secret` (pense-bête sops) et son .sops.yaml : lien

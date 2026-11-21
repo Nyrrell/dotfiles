@@ -1,4 +1,4 @@
-.PHONY: install sync save add upgrade packages dotfiles fish zsh dev github gnome gnome-diff goa syncthing system lan-ca wireguard gotify secret ssh backup restore lint check help
+.PHONY: install sync save add upgrade packages dotfiles fish zsh dev github gnome gnome-diff syncthing system lan-ca wireguard secret ssh backup restore lint check help
 
 # `make` seul affiche l'aide au lieu de lancer l'installation complète
 .DEFAULT_GOAL := help
@@ -40,12 +40,10 @@ install: ## Installation complète dans le bon ordre
 	@$(MAKE) dev
 	@$(MAKE) github
 	@$(MAKE) gnome
-	@$(MAKE) goa
 	@$(MAKE) syncthing
 	@$(MAKE) system
 	@$(MAKE) lan-ca
 	@$(MAKE) wireguard
-	@$(MAKE) gotify
 	@$(MAKE) secret
 	@echo ""
 	@echo "Installation terminée. Redémarre la session pour appliquer tous les changements."
@@ -97,10 +95,6 @@ gnome: ## Applique gnome/settings.ini et installe gnome/extensions.txt
 gnome-diff: ## Écarts entre les réglages GNOME de la machine et gnome/settings.ini
 	@bash $(DIR)modules/gnome-diff.sh
 
-goa: ## Configure un compte Cal+Card via GOA Nextcloud
-	$(CHECK_GIT)
-	@bash $(DIR)modules/10-goa.sh
-
 system: ## Config système : wake-on-lan, udev Keychron, pare-feu, snapper (sudo demandé automatiquement)
 	$(CHECK_GIT)
 	@bash $(DIR)modules/07-system.sh
@@ -118,11 +112,6 @@ lan-ca: ## Certificat LAN du serveur (vhosts internes) dans le magasin système 
 wireguard: ## VPN WireGuard via NetworkManager, activation manuelle (skip si WG_ENDPOINT vide)
 	$(CHECK_GIT)
 	@bash $(DIR)modules/11-wireguard.sh
-
-gotify: ## Config gotify-desktop + notifications cliquables (skip si GOTIFY_URL vide)
-	$(CHECK_GIT)
-	@bash $(DIR)modules/14-gotify.sh
-	@bash $(DIR)modules/sync.sh --mark gotify
 
 secret: ## Commande secret (sops) liée depuis SECRET_REPO (skip si vide ou sans clé age)
 	$(CHECK_GIT)
