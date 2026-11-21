@@ -206,6 +206,129 @@ if is_yes ENABLE_UFW; then
 fi
 ufw status verbose
 
+# --- Onduleur (NUT) ---
+# NUT pilote l'onduleur USB : extinction propre quand l'autonomie restante passe
+# sous UPS_SHUTDOWN_RUNTIME, et serveur réseau en lecture seule (ex : Home Assistant).
+# Il prend la main sur l'USB : UPower (menu batterie GNOME) ne voit plus l'onduleur.
+# Mots de passe générés une fois, conservés dans /etc/nut/upsd.users.
+echo "==> Onduleur (NUT)"
+NUT_DIR=/etc/nut
+NUT_SERVICES=(nut-driver-enumerator.service nut-server.service nut-monitor.service)
+detect_once ENABLE_UPS systemctl is-enabled --quiet nut-monitor.service
+ask_once ENABLE_UPS "Configurer un onduleur USB avec NUT ?"
+if is_yes ENABLE_UPS; then
+    pacman -S --needed --noconfirm nut
+
+    # nut_password USER : mot de passe déjà présent dans upsd.users, sinon nouveau
+    nut_password() {
+        local pw=""
+        if [[ -f "$NUT_DIR/upsd.users" ]]; then
+            pw=$(awk -v u="[$1]" '$0 == u { s = 1; next } /^\[/ { s = 0 }
+                s && $1 == "password" { print $3; exit }' "$NUT_DIR/upsd.users")
+        fi
+        [[ -n "$pw" ]] || pw=$(head -c 18 /dev/urandom | base64 | tr -d '/+=')
+        printf '%s' "$pw"
+    }
+    NEW_MONITOR_PASSWORD=0
+    grep -qs '^\[monitor\]' "$NUT_DIR/upsd.users" || NEW_MONITOR_PASSWORD=1
+    UPSMON_PW=$(nut_password upsmon)
+    MONITOR_PW=$(nut_password monitor)
+    RUNTIME_LOW="${UPS_SHUTDOWN_RUNTIME:-300}"
+
+    if [[ -n "${UPS_ALLOW_FROM:-}" ]]; then NUT_MODE=netserver; else NUT_MODE=standalone; fi
+    printf 'MODE=%s\n' "$NUT_MODE" > "$NUT_DIR/nut.conf"
+
+    cat > "$NUT_DIR/ups.conf" <<EOF
+# Généré par make system (modules/07-system.sh) : ne pas modifier ici
+maxretry = 3
+
+[ups]
+    driver = usbhid-ups
+    port = auto
+    desc = "Onduleur USB"
+    # Batterie faible (LB) déclenchée par l'autonomie restante, pas par le seuil de l'onduleur
+    ignorelb
+    override.battery.runtime.low = $RUNTIME_LOW
+EOF
+
+    {
+        echo "# Généré par make system (modules/07-system.sh) : ne pas modifier ici"
+        # 0.0.0.0 inclut déjà 127.0.0.1 : les deux ensemble échouent (adresse déjà prise).
+        # Accès réseau filtré par ufw (UPS_ALLOW_FROM uniquement).
+        if [[ "$NUT_MODE" == netserver ]]; then
+            echo "LISTEN 0.0.0.0 3493"
+        else
+            echo "LISTEN 127.0.0.1 3493"
+        fi
+        echo "LISTEN ::1 3493"
+    } > "$NUT_DIR/upsd.conf"
+
+    # Fichiers avec mots de passe : root + groupe nut seulement
+    (umask 027 && cat > "$NUT_DIR/upsd.users" <<EOF
+# Généré par make system (modules/07-system.sh) : ne pas modifier ici
+[upsmon]
+    password = $UPSMON_PW
+    upsmon primary
+
+# Lecture seule (aucune commande ni écriture) : clients réseau (Home Assistant...)
+[monitor]
+    password = $MONITOR_PW
+EOF
+)
+    (umask 027 && cat > "$NUT_DIR/upsmon.conf" <<EOF
+# Généré par make system (modules/07-system.sh) : ne pas modifier ici
+MONITOR ups@localhost 1 upsmon $UPSMON_PW primary
+MINSUPPLIES 1
+SHUTDOWNCMD "/usr/bin/systemctl poweroff"
+POWERDOWNFLAG /etc/killpower
+FINALDELAY 5
+EOF
+)
+    chown root:nut "$NUT_DIR"/{nut,ups,upsd,upsd.users,upsmon}.conf 2>/dev/null || true
+    chown root:nut "$NUT_DIR/upsd.users"
+    chmod 640 "$NUT_DIR/upsd.users" "$NUT_DIR/upsmon.conf"
+
+    # Règles udev du paquet (accès USB pour le groupe nut), puis (re)démarrage
+    udevadm control --reload-rules
+    udevadm trigger --subsystem-match=usb
+    systemctl enable nut.target "${NUT_SERVICES[@]}"
+    # Un échec précédent (start-limit-hit) bloquerait le redémarrage
+    systemctl reset-failed "${NUT_SERVICES[@]}" 'nut-driver@*' 2>/dev/null || true
+    systemctl restart nut-driver-enumerator.service
+    systemctl restart nut-driver@ups.service nut-server.service nut-monitor.service || true
+
+    if [[ "$NUT_MODE" == netserver ]]; then
+        # ufw n'accepte que des IP : un nom d'hôte est résolu (IPv4) au moment du run
+        UPS_ALLOW_IP=$(getent ahostsv4 "$UPS_ALLOW_FROM" | awk 'NR == 1 { print $1 }')
+        if [[ -n "$UPS_ALLOW_IP" ]]; then
+            ufw allow from "$UPS_ALLOW_IP" to any port 3493 proto tcp comment "NUT lecture seule"
+        else
+            echo "  [WARN] $UPS_ALLOW_FROM introuvable : port 3493 non ouvert dans ufw"
+        fi
+    fi
+
+    sleep 2
+    if UPS_STATUS=$(upsc ups@localhost ups.status 2>/dev/null); then
+        echo "  Statut onduleur : $UPS_STATUS (OL = secteur, OB = batterie, LB = batterie faible)"
+    else
+        echo "  [WARN] onduleur non joignable (upsc ups@localhost) — journalctl -u nut-driver@ups -u nut-server"
+    fi
+    echo "  Extinction auto sous ${RUNTIME_LOW}s d'autonomie restante"
+    if [[ "$NUT_MODE" == netserver ]]; then
+        echo "  Client réseau (ex : Home Assistant) : hôte $(hostname), port 3493, ups 'ups', utilisateur monitor"
+        if [[ "$NEW_MONITOR_PASSWORD" == 1 ]]; then
+            echo "  Mot de passe (affiché une seule fois) : $MONITOR_PW"
+        else
+            echo "  Mot de passe : sudo grep -A1 '^\\[monitor\\]' $NUT_DIR/upsd.users"
+        fi
+    fi
+elif systemctl is-enabled --quiet nut-monitor.service 2>/dev/null; then
+    systemctl disable --now nut.target "${NUT_SERVICES[@]}" || true
+    echo "  NUT désactivé (ENABLE_UPS=no)"
+else
+    echo "  [SKIP] Onduleur ignoré"
+fi
+
 # --- Snapper ---
 echo "==> Snapper"
 if ! command -v snapper &>/dev/null; then

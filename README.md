@@ -38,7 +38,7 @@ make dev        # fnm + Node.js LTS
 make github     # gh : télémétrie coupée, réglages, connexion au compte (navigateur)
 make gnome      # réglages GNOME (gnome/settings.ini) + extensions (gnome/extensions.txt)
 make syncthing  # peers et folders (nécessite SYNC_INTRODUCERS dans local.conf)
-make system     # wake-on-lan, udev Keychron, pare-feu, snapper (sudo demandé automatiquement)
+make system     # wake-on-lan, udev Keychron, pare-feu, onduleur, snapper (sudo demandé automatiquement)
 make lan-ca     # certificat LAN du serveur (nécessite LAN_CA_URL dans local.conf, depuis le LAN/VPN)
 make wireguard  # VPN WireGuard facultatif (nécessite WG_ENDPOINT dans local.conf)
 make secret     # commande secret (sops) d'un dépôt de secrets (nécessite SECRET_REPO dans local.conf + clé age)
@@ -92,7 +92,7 @@ Les choix propres à chaque machine (groupes `PACKAGE_GROUPS`, `ENABLE_WOL`,
 | `make gnome`     | Applique `gnome/settings.ini` et installe `gnome/extensions.txt`               |
 | `make gnome-diff`| Écarts entre les réglages GNOME de la machine et `gnome/settings.ini`          |
 | `make syncthing` | Configure les folders Syncthing (peers + folders versionnés)                   |
-| `make system`    | Config système : wake-on-lan, udev Keychron, pare-feu, snapper (sudo auto)     |
+| `make system`    | Config système : wake-on-lan, udev Keychron, pare-feu, onduleur, snapper (sudo auto)     |
 | `make lan-ca`    | Certificat LAN du serveur dans le magasin système (curl, Chrome, Firefox) ; skip si `LAN_CA_URL` vide |
 | `make wireguard` | VPN WireGuard via NetworkManager, activation manuelle (skip si `WG_ENDPOINT` vide) |
 | `make secret`    | Lien `~/.local/bin/secret` vers le script sops de `SECRET_REPO` (skip si vide ou sans clé age) |
@@ -207,6 +207,21 @@ device ID affiché** sur le peer distant pour activer la connexion ; ensuite les
 folders partagés sont acceptés automatiquement.
 
 > **KeePass** : fermer KeePassXC avant de changer de machine pour éviter les conflits de sync.
+
+## Onduleur (NUT)
+
+Facultatif : `make system` demande une fois s'il faut configurer un onduleur USB
+(`ENABLE_UPS`). NUT (driver `usbhid-ups`) éteint proprement le PC quand l'autonomie
+restante passe sous `UPS_SHUTDOWN_RUNTIME` secondes (300 par défaut).
+
+Avec `UPS_ALLOW_FROM` renseigné (IP ou nom du client, ex : Home Assistant), le serveur NUT écoute sur le
+réseau et ufw n'ouvre le port 3493 qu'à cette IP. Dans HA, ajouter l'intégration
+**Network UPS Tools** : hôte = ce PC, port 3493, utilisateur `monitor` (lecture seule). Le mot
+de passe est généré au premier run et affiché une fois ; ensuite :
+`sudo grep -A1 '^\[monitor\]' /etc/nut/upsd.users`.
+
+NUT prend la main sur l'USB : l'onduleur n'apparaît plus dans le menu batterie
+de GNOME. État courant : `upsc ups@localhost`.
 
 ## Snapshots Snapper
 

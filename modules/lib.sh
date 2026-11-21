@@ -91,7 +91,8 @@ module_inputs() {
         system)
             cat systemd/system/* hooks/* udev/* modules/07-system.sh
             declare -p LAN_SUBNET EXTRA_MOUNTS BACKUP_HOST NAS_REMOTE_PATH \
-                ENABLE_WOL ENABLE_UFW ENABLE_KEYCHRON 2>/dev/null || true
+                ENABLE_WOL ENABLE_UFW ENABLE_KEYCHRON \
+                ENABLE_UPS UPS_SHUTDOWN_RUNTIME UPS_ALLOW_FROM 2>/dev/null || true
             ;;
         syncthing)
             cat modules/09-syncthing.sh
