@@ -51,7 +51,7 @@ WG_ADDRESS=""                                   # IP de CETTE machine dans le tu
 WG_PEER_PUBKEY=""                               # clé PUBLIQUE du serveur (pas de secret ici)
 WG_ALLOWED_IPS="192.168.1.0/24;10.100.0.0/24"   # séparées par ';'
 WG_DNS=""                                       # ex: 10.100.0.1
-WG_DNS_SEARCH=""                                # ex: ~exemple.com
+WG_DNS_SEARCH=""                                # ex: ~exemple.com,lan (lan : noms courts et .lan via le DNS du VPN)
 WG_KEEPALIVE="25"
 # Vide = nouvelle clé générée pour cette machine (sa clé publique est affichée,
 # à ajouter sur le serveur). Sinon chemin d'un fichier contenant une clé privée existante.
