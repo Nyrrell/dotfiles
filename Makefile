@@ -95,7 +95,7 @@ gnome: ## Applique gnome/settings.ini et installe gnome/extensions.txt
 gnome-diff: ## Écarts entre les réglages GNOME de la machine et gnome/settings.ini
 	@bash $(DIR)modules/gnome-diff.sh
 
-system: ## Config système : wake-on-lan, udev Keychron, pare-feu, onduleur, snapper (sudo demandé automatiquement)
+system: ## Config système : wake-on-lan, udev Keychron/ATK, pare-feu, onduleur, snapper (sudo demandé automatiquement)
 	$(CHECK_GIT)
 	@bash $(DIR)modules/07-system.sh
 	@bash $(DIR)modules/sync.sh --mark system

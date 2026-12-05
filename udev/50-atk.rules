@@ -1,0 +1,9 @@
+# Souris ATK (vendor 373b, souris et dongle NANO) : accès hidraw pour l'utilisateur
+# de la session active, nécessaire pour ATK HUB (WebHID dans Chromium, hub.atk.pro)
+# et pour la lecture du niveau de batterie.
+# Le préfixe doit rester < 73 : le tag uaccess est traité par 73-seat-late.rules.
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", TAG+="uaccess"
+
+# Mise à jour du firmware du dongle : il redémarre en bootloader HID « HHHHlicon HH6666 USB »
+# (1111:ff04), flashé par ATK HUB via WebHID. VID générique : on cible le couple exact.
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1111", ATTRS{idProduct}=="ff04", TAG+="uaccess"

@@ -43,6 +43,24 @@ else
     echo "  [SKIP] Règle Keychron ignorée"
 fi
 
+# --- Règle udev ATK (ATK HUB / batterie souris) ---
+echo "==> Souris ATK"
+ATK_RULE=/etc/udev/rules.d/50-atk.rules
+detect_once ENABLE_ATK test -f "$ATK_RULE"
+ask_once ENABLE_ATK "Installer la règle udev ATK ? (config de la souris via ATK HUB, niveau de batterie)"
+if is_yes ENABLE_ATK; then
+    install -m 644 "$SCRIPT_DIR/udev/50-atk.rules" "$ATK_RULE"
+    udevadm control --reload-rules
+    udevadm trigger --subsystem-match=hidraw
+    echo "  Règle installée : $ATK_RULE"
+elif [[ -f "$ATK_RULE" ]]; then
+    rm -f "$ATK_RULE"
+    udevadm control --reload-rules
+    echo "  Règle ATK retirée (ENABLE_ATK=no)"
+else
+    echo "  [SKIP] Règle ATK ignorée"
+fi
+
 # --- Disques additionnels (fstab) ---
 echo "==> Disques additionnels"
 FSTAB_BEGIN="# >>> dotfiles EXTRA_MOUNTS >>>"

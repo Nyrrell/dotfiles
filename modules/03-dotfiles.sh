@@ -49,6 +49,23 @@ for pkg in fish zsh git environment profile systemd ssh ghostty bin; do
     fi
 done
 
+# Souris ATK (atk-battery + extension GNOME) : seulement si ENABLE_ATK=yes.
+# Question posée ici (avant make gnome / make system) pour que tout s'installe au premier sync.
+# shellcheck source=modules/lib.sh
+source "$SCRIPT_DIR/modules/lib.sh"
+# shellcheck source=/dev/null
+[[ -f "$LOCAL_CONF" ]] && source "$LOCAL_CONF"
+detect_once ENABLE_ATK test -f /etc/udev/rules.d/50-atk.rules
+ask_once ENABLE_ATK "Souris ATK ? (règle udev, niveau de batterie dans la barre GNOME)"
+if is_yes ENABLE_ATK; then
+    echo "Stow: atk"
+    clear_stow_conflicts atk
+    stow --restow --no-folding --target="$HOME" atk
+elif [[ -L "$HOME/.local/bin/atk-battery" ]]; then
+    echo "Unstow: atk (ENABLE_ATK=no)"
+    stow --delete --target="$HOME" atk
+fi
+
 [[ -f "$HOME/.ssh/config" ]] && chmod 600 "$HOME/.ssh/config"
 chmod -R +x "$HOME/.local/share/bin/" 2>/dev/null || true
 

@@ -9,7 +9,7 @@ EXTENSIONS="$SCRIPT_DIR/gnome/extensions.txt"
 
 # shellcheck source=modules/lib.sh
 source "$SCRIPT_DIR/modules/lib.sh"
-# local.conf facultatif ici : seulement pour GNOME_EXTRA_EXTENSIONS
+# local.conf facultatif ici : seulement pour GNOME_EXTRA_EXTENSIONS et ENABLE_ATK
 GNOME_EXTRA_EXTENSIONS=()
 # shellcheck source=/dev/null
 [[ -f "$LOCAL_CONF" ]] && source "$LOCAL_CONF"
@@ -47,6 +47,20 @@ done < <(
         printf '%s\n' "${GNOME_EXTRA_EXTENSIONS[@]}"
     } | grep -v '^$' | awk '!seen[$0]++'
 )
+
+# Extension locale de la souris ATK (paquet stow dotfiles/atk) : suit ENABLE_ATK
+ATK_EXT=atk-battery@nyrrell
+if is_yes ENABLE_ATK; then
+    if gnome-extensions enable "$ATK_EXT" 2>/dev/null; then
+        echo "  ✓ $ATK_EXT"
+    else
+        echo "  [WARN] $ATK_EXT pas encore visible par GNOME (make dotfiles puis reconnexion de session)"
+        failed=1
+    fi
+elif gnome-extensions info "$ATK_EXT" &>/dev/null; then
+    gnome-extensions disable "$ATK_EXT" 2>/dev/null || true
+    echo "  - $ATK_EXT désactivée (ENABLE_ATK=no)"
+fi
 
 if [[ "$failed" == 1 ]]; then
     echo "  Une nouvelle extension n'apparaît parfois qu'après une reconnexion de session."

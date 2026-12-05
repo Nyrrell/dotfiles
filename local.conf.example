@@ -7,6 +7,7 @@ LAN_SUBNET="192.168.1.0/24"
 ENABLE_WOL=""                                   # yes|no — Wake-on-LAN (filaire)
 ENABLE_UFW=""                                   # yes|no — activer le pare-feu ufw
 ENABLE_KEYCHRON=""                              # yes|no — règle udev Keychron (Launcher/VIA)
+ENABLE_ATK=""                                   # yes|no — souris ATK : règle udev (ATK HUB) + batterie dans la barre GNOME
 ENABLE_UPS=""                                   # yes|no — onduleur USB via NUT (extinction auto + serveur réseau)
 UPS_SHUTDOWN_RUNTIME="300"                      # extinction quand l'autonomie restante passe sous N secondes
 UPS_ALLOW_FROM=""                               # IP autorisée à lire l'onduleur (ex : Home Assistant), IP ou nom, vide = local seulement

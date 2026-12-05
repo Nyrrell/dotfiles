@@ -38,7 +38,7 @@ make dev        # fnm + Node.js LTS
 make github     # gh : télémétrie coupée, réglages, connexion au compte (navigateur)
 make gnome      # réglages GNOME (gnome/settings.ini) + extensions (gnome/extensions.txt)
 make syncthing  # peers et folders (nécessite SYNC_INTRODUCERS dans local.conf)
-make system     # wake-on-lan, udev Keychron, pare-feu, onduleur, snapper (sudo demandé automatiquement)
+make system     # wake-on-lan, udev Keychron/ATK, pare-feu, onduleur, snapper (sudo demandé automatiquement)
 make lan-ca     # certificat LAN du serveur (nécessite LAN_CA_URL dans local.conf, depuis le LAN/VPN)
 make wireguard  # VPN WireGuard facultatif (nécessite WG_ENDPOINT dans local.conf)
 make secret     # commande secret (sops) d'un dépôt de secrets (nécessite SECRET_REPO dans local.conf + clé age)
@@ -92,7 +92,7 @@ Les choix propres à chaque machine (groupes `PACKAGE_GROUPS`, `ENABLE_WOL`,
 | `make gnome`     | Applique `gnome/settings.ini` et installe `gnome/extensions.txt`               |
 | `make gnome-diff`| Écarts entre les réglages GNOME de la machine et `gnome/settings.ini`          |
 | `make syncthing` | Configure les folders Syncthing (peers + folders versionnés)                   |
-| `make system`    | Config système : wake-on-lan, udev Keychron, pare-feu, onduleur, snapper (sudo auto)     |
+| `make system`    | Config système : wake-on-lan, udev Keychron/ATK, pare-feu, onduleur, snapper (sudo auto) |
 | `make lan-ca`    | Certificat LAN du serveur dans le magasin système (curl, Chrome, Firefox) ; skip si `LAN_CA_URL` vide |
 | `make wireguard` | VPN WireGuard via NetworkManager, activation manuelle (skip si `WG_ENDPOINT` vide) |
 | `make secret`    | Lien `~/.local/bin/secret` vers le script sops de `SECRET_REPO` (skip si vide ou sans clé age) |
@@ -122,9 +122,10 @@ dotfiles/
 │   ├── profile/ → ~/.profile
 │   ├── systemd/ → ~/.config/systemd/user/
 │   ├── ssh/    → ~/.ssh/config
-│   └── bin/    → ~/.local/bin/ (commande dots)
+│   ├── bin/    → ~/.local/bin/ (commande dots)
+│   └── atk/    → atk-battery + extension GNOME (souris ATK, si ENABLE_ATK=yes)
 │   (fish/ fournit aussi les fonctions sshr et loadenv)
-├── udev/                   # Règles udev (Keychron, optionnel via make system)
+├── udev/                   # Règles udev (Keychron, ATK — optionnel via make system)
 ├── keychron/               # Exports de config clavier (Keychron Launcher)
 ├── hooks/                  # Hooks pacman (copiés par make system)
 ├── packages/

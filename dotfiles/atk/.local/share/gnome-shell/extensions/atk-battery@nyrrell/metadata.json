@@ -1,0 +1,6 @@
+{
+  "uuid": "atk-battery@nyrrell",
+  "name": "ATK Mouse Battery",
+  "description": "Niveau de batterie de la souris ATK dans la barre (lu par ~/.local/bin/atk-battery).",
+  "shell-version": ["49", "50", "51"]
+}

@@ -83,15 +83,16 @@ module_inputs() {
             # Le contenu suit déjà via les symlinks : seule la liste des fichiers compte
             find dotfiles \( -type f -o -type l \) | LC_ALL=C sort
             cat modules/03-dotfiles.sh
+            declare -p ENABLE_ATK 2>/dev/null || true
             ;;
         gnome)
             cat gnome/settings.ini gnome/extensions.txt modules/06-gnome.sh
-            declare -p GNOME_EXTRA_EXTENSIONS 2>/dev/null || true
+            declare -p GNOME_EXTRA_EXTENSIONS ENABLE_ATK 2>/dev/null || true
             ;;
         system)
             cat systemd/system/* hooks/* udev/* modules/07-system.sh
             declare -p LAN_SUBNET EXTRA_MOUNTS BACKUP_HOST NAS_REMOTE_PATH \
-                ENABLE_WOL ENABLE_UFW ENABLE_KEYCHRON \
+                ENABLE_WOL ENABLE_UFW ENABLE_KEYCHRON ENABLE_ATK \
                 ENABLE_UPS UPS_SHUTDOWN_RUNTIME UPS_ALLOW_FROM 2>/dev/null || true
             ;;
         syncthing)

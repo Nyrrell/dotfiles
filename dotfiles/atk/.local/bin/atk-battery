@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""atk-battery : niveau de batterie d'une souris ATK (vendor 373b), via son dongle
+ou via le câble USB pendant la recharge.
+
+Sortie : "<pourcentage> <en_charge 0|1>" (ex : "65 0"), code 1 si aucune souris ne répond.
+Option --debug : affiche la réponse brute.
+
+Protocole « BITMETA » du hub ATK, sur l'interface vendeur (usage page 0xFF05, report 0x08) :
+  requête : 08 <ck> 72 <len> 00 00 <cmd> <dlen> <data…>  (64 octets, ck = somme des octets 2.. mod 256)
+  dongle, cmd 0x88 : 08 72 00 3b 00 88 00 <online> 00 11 <niveau> …
+  câble,  cmd 0x07 : 08 72 00 3b 00 07 00 <niveau> …
+Branchée en câble = en charge ; via le dongle = sur batterie.
+Accès hidraw : règle udev/50-atk.rules (make system, ENABLE_ATK=yes).
+"""
+import os
+import select
+import sys
+import time
+
+VENDOR = "0000373B"
+VENDOR_PAGE = bytes([0x06, 0x05, 0xFF])  # Usage Page (0xFF05) dans le descripteur HID
+CMD_DONGLE = 0x88  # état de la souris vue par le dongle
+CMD_WIRED = 0x07   # état de la souris branchée en USB
+
+
+def packet(cmd, data=b""):
+    body = bytes([cmd, len(data)]) + data
+    p = bytearray(64)
+    p[0], p[2], p[3] = 0x08, 0x72, len(body)
+    p[6:6 + len(body)] = body
+    p[1] = (sum(p[2:6]) + sum(body)) & 0xFF
+    return bytes(p)
+
+
+def candidates():
+    """Nœuds hidraw ATK portant l'interface vendeur ; câble (souris) avant dongle."""
+    found = []
+    base = "/sys/class/hidraw"
+    for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        dev = os.path.join(base, name, "device")
+        try:
+            with open(os.path.join(dev, "uevent")) as f:
+                uevent = dict(l.strip().split("=", 1) for l in f if "=" in l)
+            with open(os.path.join(dev, "report_descriptor"), "rb") as f:
+                desc = f.read()
+        except OSError:
+            continue
+        hid_id = uevent.get("HID_ID", "").split(":")
+        if len(hid_id) != 3 or hid_id[1] != VENDOR or VENDOR_PAGE not in desc:
+            continue
+        dongle = "dongle" in uevent.get("HID_NAME", "").lower()
+        found.append((dongle, "/dev/" + name))
+    return sorted(found)
+
+
+def query(path, cmd, timeout=1.0):
+    fd = os.open(path, os.O_RDWR | os.O_NONBLOCK)
+    try:
+        while select.select([fd], [], [], 0)[0]:  # vide les réponses en attente
+            os.read(fd, 64)
+        os.write(fd, packet(cmd))
+        end = time.monotonic() + timeout
+        while (left := end - time.monotonic()) > 0:
+            if not select.select([fd], [], [], left)[0]:
+                break
+            r = os.read(fd, 64)
+            if len(r) > 10 and r[0] == 0x08 and r[1] == 0x72 and r[5] == cmd:
+                return r
+    finally:
+        os.close(fd)
+    return None
+
+
+def main():
+    debug = "--debug" in sys.argv
+    for dongle, path in candidates():
+        cmd = CMD_DONGLE if dongle else CMD_WIRED
+        try:
+            r = query(path, cmd)
+        except OSError as e:
+            if debug:
+                print(f"{path}: {e}", file=sys.stderr)
+            continue
+        if debug:
+            print(f"{path}: {r.hex(' ') if r else 'pas de réponse'}", file=sys.stderr)
+        if not r:
+            continue
+        if dongle:
+            if not r[7]:  # souris hors ligne (éteinte, en veille, sur câble)
+                continue
+            level, charging = r[10], 0
+        else:
+            level, charging = r[7], 1
+        if not 0 < level <= 100:
+            continue
+        print(level, charging)
+        return 0
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
