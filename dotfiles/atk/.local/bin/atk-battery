@@ -2,14 +2,14 @@
 """atk-battery : niveau de batterie d'une souris ATK (vendor 373b), via son dongle
 ou via le câble USB pendant la recharge.
 
-Sortie : "<pourcentage> <en_charge 0|1>" (ex : "65 0"), code 1 si aucune souris ne répond.
+Sortie : "<pourcentage> <en_charge 0|1>" (ex : "48 0"), code 1 si aucune souris ne répond.
 Option --debug : affiche la réponse brute.
 
-Protocole « BITMETA » du hub ATK, sur l'interface vendeur (usage page 0xFF05, report 0x08) :
-  requête : 08 <ck> 72 <len> 00 00 <cmd> <dlen> <data…>  (64 octets, ck = somme des octets 2.. mod 256)
-  dongle, cmd 0x88 : 08 72 00 3b 00 88 00 <online> 00 11 <niveau> …
-  câble,  cmd 0x07 : 08 72 00 3b 00 07 00 <niveau> …
-Branchée en câble = en charge ; via le dongle = sur batterie.
+Protocole « BITMOUSE » du hub ATK, sur l'interface vendeur (usage page 0xFF05, report 0x08) :
+  requête : 08 <ck> 72 <plen> 00 <cible> <cmd> <clen> <data…>  (64 octets, ck = somme des octets 2.. mod 256)
+  réponse : 08 72 <statut> .. .. <cmd> <clen> <valeur> …
+  cible 1 = la souris derrière le dongle, 0 = le dongle lui-même ou la souris en câble.
+  cmd 0x07 = niveau de batterie, cmd 0x0F = en charge (1) ou non (0).
 Accès hidraw : règle udev/50-atk.rules (make system, ENABLE_ATK=yes).
 """
 import os
@@ -19,16 +19,16 @@ import time
 
 VENDOR = "0000373B"
 VENDOR_PAGE = bytes([0x06, 0x05, 0xFF])  # Usage Page (0xFF05) dans le descripteur HID
-CMD_DONGLE = 0x88  # état de la souris vue par le dongle
-CMD_WIRED = 0x07   # état de la souris branchée en USB
+CMD_LEVEL = 0x07     # GetBatteryLevel
+CMD_CHARGING = 0x0F  # GetBatteryChargingStatus
+TARGET_SELF = 0      # le périphérique interrogé (dongle, ou souris en câble)
+TARGET_MOUSE = 1     # la souris, relayée par le dongle
 
 
-def packet(cmd, data=b""):
-    body = bytes([cmd, len(data)]) + data
+def packet(cmd, target):
     p = bytearray(64)
-    p[0], p[2], p[3] = 0x08, 0x72, len(body)
-    p[6:6 + len(body)] = body
-    p[1] = (sum(p[2:6]) + sum(body)) & 0xFF
+    p[0], p[2], p[3], p[5], p[6], p[7] = 0x08, 0x72, 2, target, cmd, 1
+    p[1] = sum(p[2:]) & 0xFF
     return bytes(p)
 
 
@@ -53,18 +53,18 @@ def candidates():
     return sorted(found)
 
 
-def query(path, cmd, timeout=1.0):
+def query(path, cmd, target, timeout=1.0):
     fd = os.open(path, os.O_RDWR | os.O_NONBLOCK)
     try:
         while select.select([fd], [], [], 0)[0]:  # vide les réponses en attente
             os.read(fd, 64)
-        os.write(fd, packet(cmd))
+        os.write(fd, packet(cmd, target))
         end = time.monotonic() + timeout
         while (left := end - time.monotonic()) > 0:
             if not select.select([fd], [], [], left)[0]:
                 break
             r = os.read(fd, 64)
-            if len(r) > 10 and r[0] == 0x08 and r[1] == 0x72 and r[5] == cmd:
+            if len(r) > 7 and r[0] == 0x08 and r[1] == 0x72 and r[5] == cmd:
                 return r
     finally:
         os.close(fd)
@@ -74,26 +74,24 @@ def query(path, cmd, timeout=1.0):
 def main():
     debug = "--debug" in sys.argv
     for dongle, path in candidates():
-        cmd = CMD_DONGLE if dongle else CMD_WIRED
+        target = TARGET_MOUSE if dongle else TARGET_SELF
         try:
-            r = query(path, cmd)
+            level, charging = (query(path, cmd, target) for cmd in (CMD_LEVEL, CMD_CHARGING))
         except OSError as e:
             if debug:
                 print(f"{path}: {e}", file=sys.stderr)
             continue
         if debug:
-            print(f"{path}: {r.hex(' ') if r else 'pas de réponse'}", file=sys.stderr)
-        if not r:
+            for name, r in (("niveau", level), ("charge", charging)):
+                print(f"{path} {name}: {r.hex(' ') if r else 'pas de réponse'}", file=sys.stderr)
+        # statut non nul ou niveau hors bornes : souris absente (éteinte, en veille…)
+        if not level or level[2] or not 0 < level[7] <= 100:
             continue
-        if dongle:
-            if not r[7]:  # souris hors ligne (éteinte, en veille, sur câble)
-                continue
-            level, charging = r[10], 0
+        if charging and not charging[2]:
+            is_charging = int(charging[7] == 1)
         else:
-            level, charging = r[7], 1
-        if not 0 < level <= 100:
-            continue
-        print(level, charging)
+            is_charging = int(not dongle)  # branchée en câble = en charge
+        print(level[7], is_charging)
         return 0
     return 1
 
